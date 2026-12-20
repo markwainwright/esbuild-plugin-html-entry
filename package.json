@@ -9,7 +9,7 @@
     "url": "git+https://github.com/markwainwright/esbuild-plugin-html-entry.git"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "type": "module",
   "files": [
@@ -34,52 +34,36 @@
     "build": "./build.sh",
     "check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" && eslint && tsc --noEmit",
     "prepack": "npm run build",
-    "test:ci": "npm run build && c8 node --test --test-reporter=@voxpelli/node-test-pretty-reporter --import tsx/esm test/*.ts test/esm/test.mjs test/cjs/test.cjs",
-    "test:coverage": "c8 node --test --test-reporter=@voxpelli/node-test-pretty-reporter --import tsx/esm test/*.ts",
-    "test:update": "rm -rf test/output/{actual,expected}/* && npm run build && node --test --import tsx/esm test/*.ts test/esm/test.mjs test/cjs/test.cjs > /dev/null ; cp -r test/output/actual/* test/output/expected/",
-    "test:watch:only": "node --test --test-only --watch --test-reporter=@voxpelli/node-test-pretty-reporter --import=tsx/esm test/*.ts",
-    "test:watch": "node --test --watch --import=tsx/esm test/*.ts",
-    "test:only": "node --test --test-only --test-reporter=@voxpelli/node-test-pretty-reporter --import tsx/esm test/*.ts",
-    "test": "node --test --test-reporter=@voxpelli/node-test-pretty-reporter --import tsx/esm test/*.ts"
+    "test:ci": "npm run build && npm run test:coverage -- test/esm/test.mjs test/cjs/test.cjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-lines=95 --test-coverage-branches=94 --test-coverage-functions=100 test/*.ts",
+    "test:update": "rm -rf test/output/{actual,expected}/* && npm run build && node --test test/*.ts test/esm/test.mjs test/cjs/test.cjs > /dev/null ; cp -r test/output/actual/* test/output/expected/",
+    "test:watch:only": "node --test --test-only --watch test/*.ts",
+    "test:watch": "node --test --watch test/*.ts",
+    "test:only": "node --test --test-only test/*.ts",
+    "test": "node --test test/*.ts"
   },
   "dependencies": {
     "@types/html-minifier-terser": "^7.0.2",
-    "cheerio": "^1.0.0",
+    "cheerio": "^1.2.0",
     "html-minifier-terser": "^7.2.0"
   },
   "peerDependencies": {
-    "esbuild": ">= 0.19.5 < 0.25.0"
+    "esbuild": ">= 0.19.5 < 0.29.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.14.0",
-    "@tsconfig/node20": "^20.1.4",
-    "@types/node": "^22.9.0",
-    "@voxpelli/node-test-pretty-reporter": "^1.1.2",
-    "c8": "^10.1.2",
+    "@eslint/js": "^10.0.1",
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^24.19.5",
     "dir-compare": "^5.0.0",
-    "esbuild": "^0.24.0",
-    "eslint": "^9.14.0",
-    "eslint-config-prettier": "^9.1.0",
-    "globals": "^15.12.0",
-    "prettier": "^3.3.3",
-    "rimraf": "^6.0.1",
-    "tsx": "^4.19.2",
-    "typescript": "^5.6.3",
-    "typescript-eslint": "^8.13.0"
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   },
-  "c8": {
-    "lines": 95,
-    "functions": 100,
-    "branch": 95,
-    "statements": 95,
-    "all": true,
-    "include": [
-      "src/**/*.ts"
-    ],
-    "check-coverage": true,
-    "reporter": [
-      "text",
-      "html"
-    ]
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

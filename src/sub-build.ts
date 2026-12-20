@@ -3,7 +3,7 @@ import { dirname, relative, resolve } from "node:path";
 
 import type { BuildOptions, Metafile, OutputFile, build } from "esbuild";
 
-import { getWorkingDirAbs } from "./working-dir.js";
+import { getWorkingDirAbs } from "./working-dir.ts";
 
 type Format = "esm" | "iife" | "any";
 

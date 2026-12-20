@@ -4,15 +4,15 @@ import { dirname, relative, resolve } from "node:path";
 import type { BuildOptions, Message, Metafile, Plugin } from "esbuild";
 import { minify, type Options as MinifyOptions } from "html-minifier-terser";
 
-import { createDeferred, type Deferred } from "./deferred.js";
-import { findElements, getHref, getHtml, insertLinkElement, setAttributes } from "./dom.js";
-import { getIntegrity } from "./integrity.js";
-import { NAMESPACE } from "./namespace.js";
-import { getPublicPath, getPublicPathContext } from "./public-paths.js";
-import { augmentMetafile, augmentOutputFiles, type HtmlEntryPointMetadata } from "./results.js";
-import { runSubBuild, type BuildFn, type SubBuildInput, type SubBuildResult } from "./sub-build.js";
-import { timeout } from "./timeout.js";
-import { getWorkingDirAbs } from "./working-dir.js";
+import { createDeferred, type Deferred } from "./deferred.ts";
+import { findElements, getHref, getHtml, insertLinkElement, setAttributes } from "./dom.ts";
+import { getIntegrity } from "./integrity.ts";
+import { NAMESPACE } from "./namespace.ts";
+import { getPublicPath, getPublicPathContext } from "./public-paths.ts";
+import { augmentMetafile, augmentOutputFiles, type HtmlEntryPointMetadata } from "./results.ts";
+import { runSubBuild, type BuildFn, type SubBuildInput, type SubBuildResult } from "./sub-build.ts";
+import { timeout } from "./timeout.ts";
+import { getWorkingDirAbs } from "./working-dir.ts";
 
 const KIND = "import-statement";
 const FILTER = /\.html?$/;

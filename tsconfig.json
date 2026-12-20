@@ -1,19 +1,15 @@
 {
-  "extends": "@tsconfig/node20",
+  "extends": "@tsconfig/node24",
   "include": ["src", "test"],
-  "exclude": [],
   "compilerOptions": {
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
-    "esModuleInterop": false,
-    "forceConsistentCasingInFileNames": true,
-    "module": "nodenext",
+    "erasableSyntaxOnly": true,
     "moduleResolution": "nodenext",
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "resolveJsonModule": true,
-    "strictNullChecks": true,
-    "types": ["node"]
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true
   }
 }

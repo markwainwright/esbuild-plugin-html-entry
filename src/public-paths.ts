@@ -2,7 +2,7 @@ import { dirname, extname, join, relative, resolve } from "node:path";
 
 import { build, type BuildOptions } from "esbuild";
 
-import { getWorkingDirAbs } from "./working-dir.js";
+import { getWorkingDirAbs } from "./working-dir.ts";
 
 type PublicPathContext =
   | {

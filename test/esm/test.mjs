@@ -1,11 +1,10 @@
 import { exec } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { suite, test } from "node:test";
 import { promisify } from "node:util";
 
 import esbuild from "esbuild";
-import { rimraf } from "rimraf";
 
 async function assertFilesMatch(testContext, filename) {
   const [actual, expected] = await Promise.all(
@@ -22,7 +21,7 @@ suite("module ESM", () => {
     const { esbuildPluginHtmlEntry } = await import("esbuild-plugin-html-entry");
 
     const actualOutputDir = resolve("test/output/actual/module/esm");
-    await rimraf(actualOutputDir);
+    await rm(actualOutputDir, { recursive: true, force: true });
 
     const results = await esbuild.build({
       entryPoints: ["input/pages/all.html"],

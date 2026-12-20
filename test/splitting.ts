@@ -1,6 +1,6 @@
 import { suite } from "node:test";
 
-import { testBuild, testBuildError } from "./helpers/test-build.js";
+import { testBuild, testBuildError } from "./helpers/test-build.ts";
 
 function tests(write: boolean) {
   testBuild(

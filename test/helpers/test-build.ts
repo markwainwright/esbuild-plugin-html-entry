@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { cwd } from "node:process";
 import { mock, test, type TestContext } from "node:test";
@@ -6,9 +6,8 @@ import { mock, test, type TestContext } from "node:test";
 import { compare } from "dir-compare";
 import * as esbuild from "esbuild";
 import { type BuildOptions, type BuildResult } from "esbuild";
-import { rimraf } from "rimraf";
 
-import { esbuildPluginHtmlEntry, type EsbuildPluginHtmlEntryOptions } from "../../src/index.js";
+import { esbuildPluginHtmlEntry, type EsbuildPluginHtmlEntryOptions } from "../../src/index.ts";
 
 function getTestNameDir(testName: string) {
   return testName
@@ -56,7 +55,7 @@ async function build(
 ): Promise<BuildResult> {
   const actualOutputDir = resolve("test/output/actual", getTestNameDir(testContext.fullName));
 
-  await rimraf(actualOutputDir);
+  await rm(actualOutputDir, { recursive: true, force: true });
   await mkdir(actualOutputDir, { recursive: true });
 
   return await esbuild.build({
