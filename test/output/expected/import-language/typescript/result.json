@@ -29,7 +29,7 @@
           {
             "path": "test/input/scripts/sub-ts.ts",
             "kind": "import-statement",
-            "original": "./sub-ts.js"
+            "original": "./sub-ts.ts"
           }
         ],
         "format": "esm"

@@ -1,9 +1,9 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import { readFile } from "node:fs/promises";
+import { relative, resolve } from "node:path";
 
 import type { BuildOptions, Metafile, OutputFile, build } from "esbuild";
 
-import { getWorkingDirAbs } from "./working-dir.js";
+import { getWorkingDirAbs } from "./working-dir.ts";
 
 type Format = "esm" | "iife" | "any";
 
@@ -37,6 +37,32 @@ function isEqual(a: Uint8Array, b: Uint8Array) {
   return a.byteLength === b.byteLength && a.every((value, index) => b[index] === value);
 }
 
+/**
+ * Returns the path of a sub-build output file that has the same path as a main build output file
+ * but different contents. Main build contents are read from disk if `mainOutputFiles` is undefined
+ */
+export async function findOutputFileCollision(
+  mainOutputPathsAbs: ReadonlySet<string>,
+  mainOutputFiles: OutputFile[] | undefined,
+  subBuildOutputFiles: OutputFile[]
+): Promise<string | undefined> {
+  for (const outputFile of subBuildOutputFiles) {
+    if (!mainOutputPathsAbs.has(outputFile.path)) {
+      continue;
+    }
+
+    const mainContents =
+      mainOutputFiles?.find(mainOutputFile => mainOutputFile.path === outputFile.path)?.contents ??
+      (await readFile(outputFile.path));
+
+    if (!isEqual(mainContents, outputFile.contents)) {
+      return outputFile.path;
+    }
+  }
+
+  return undefined;
+}
+
 function getOutputPaths(
   workingDirAbs: string,
   outputs: Metafile["outputs"],
@@ -47,7 +73,12 @@ function getOutputPaths(
 
   return new Map(
     entryPointsArray.map(entryPoint => {
-      const outputEntry = outputEntries.find(([, output]) => output.entryPoint === entryPoint);
+      const entryPointAbs = resolve(workingDirAbs, entryPoint);
+      const outputEntry = outputEntries.find(
+        ([, output]) =>
+          output.entryPoint !== undefined &&
+          resolve(workingDirAbs, output.entryPoint) === entryPointAbs
+      );
 
       if (!outputEntry) {
         throw new Error(`metafile output with entryPoint="${entryPoint}" is missing`);
@@ -82,6 +113,7 @@ async function runBuild(buildFn: BuildFn, buildOptions: BuildOptions & { entryPo
     // Build without writing so we can, without re-reading from disk:
     // 1. Check for output file collisions (in `runSubBuild`)
     // 2. Generate integrity hashes (in integrity.ts -> `getIntegrity`)
+    // 3. Write only if the whole build succeeds (in index.ts -> `onEnd`)
     write: false,
     platform: "browser",
   });
@@ -135,21 +167,6 @@ export async function runSubBuild(
 
   const workingDirAbs = getWorkingDirAbs(buildOptions);
   const outputFiles = [...esmBuildResult.outputFiles, ...iifeBuildResult.outputFiles];
-
-  if (buildOptions.write !== false) {
-    // Since we ran the build without writing (see comment in `build`), we need to manually write
-    // the files to disk now
-    const outputDirsAbs = Array.from(
-      new Set(outputFiles.map(outputFile => resolve(workingDirAbs, dirname(outputFile.path))))
-    );
-
-    await Promise.all(outputDirsAbs.map(outputDirAbs => mkdir(outputDirAbs, { recursive: true })));
-    await Promise.all(
-      outputFiles.map(outputFile =>
-        writeFile(resolve(workingDirAbs, outputFile.path), outputFile.contents)
-      )
-    );
-  }
 
   const anyBuildResult = buildAnyWithEsm ? esmBuildResult : iifeBuildResult;
 

@@ -3,20 +3,21 @@ name: CI
 on:
   push:
     branches: [main]
+  pull_request:
 
 jobs:
   test:
     name: "esbuild ${{ matrix.esbuildVersion }}, node ${{ matrix.nodeVersion }}"
     strategy:
       matrix:
-        esbuildVersion: ["0.19.5", "0.20.x", "0.21.x", "0.22.x", "0.23.x", "0.24.x"]
-        nodeVersion: ["20.x.x", "22.x.x"]
+        esbuildVersion: ["0.19.5", "0.20.x", "0.21.x", "0.22.x", "0.23.x", "0.24.x", "0.25.x", "0.26.x", "0.27.x", "0.28.x"]
+        nodeVersion: ["22.x.x", "24.x.x", "26.x.x"]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "${{ matrix.nodeVersion }}"
           cache: npm
@@ -31,9 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm

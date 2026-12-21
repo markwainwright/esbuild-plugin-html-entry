@@ -1,11 +1,10 @@
-const { readFile } = require("node:fs/promises");
+const { readFile, rm } = require("node:fs/promises");
 const { suite, test } = require("node:test");
 const { resolve } = require("node:path");
 const { exec } = require("node:child_process");
 const { promisify } = require("node:util");
 
 const esbuild = require("esbuild");
-const { rimraf } = require("rimraf");
 
 async function assertFilesMatch(testContext, filename) {
   const [actual, expected] = await Promise.all(
@@ -22,7 +21,7 @@ suite("module CommonJS", () => {
     const { esbuildPluginHtmlEntry } = require("esbuild-plugin-html-entry");
 
     const actualOutputDir = resolve("test/output/actual/module/cjs");
-    await rimraf(actualOutputDir);
+    await rm(actualOutputDir, { recursive: true, force: true });
 
     const results = await esbuild.build({
       entryPoints: ["input/pages/all.html"],

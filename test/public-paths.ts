@@ -1,7 +1,7 @@
 import { suite } from "node:test";
 
 import { resolve } from "node:path";
-import { testBuild } from "./helpers/test-build.js";
+import { testBuild } from "./helpers/test-build.ts";
 
 suite("public paths", () => {
   suite("relative", () => {
@@ -111,5 +111,10 @@ suite("public paths", () => {
       },
       { subresourceNames: "subresources/[dir]/[name]-[hash]" }
     );
+
+    testBuild("URL", {
+      entryPoints: ["test/input/pages/simple.html"],
+      publicPath: "https://example.com/assets",
+    });
   });
 });

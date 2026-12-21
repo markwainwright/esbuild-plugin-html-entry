@@ -1,9 +1,9 @@
 import type { Metafile, OutputFile } from "esbuild";
 
-import { NAMESPACE } from "./namespace.js";
-import type { SubBuildResult } from "./sub-build.js";
+import { NAMESPACE } from "./namespace.ts";
+import type { SubBuildResult } from "./sub-build.ts";
 
-/** Map of relative HTML entry point path to result metadata */
+/** Map of HTML entry point metafile path to result metadata */
 export type HtmlEntryPointMetadata = Map<
   string,
   {
@@ -28,12 +28,16 @@ function uniqueBy<T>(values: T[], callback: (value: T) => unknown): T[] {
 }
 
 export function augmentOutputFiles(
-  htmlOutputFiles: OutputFile[],
+  mainOutputFiles: OutputFile[],
   subBuildResult: SubBuildResult
 ): OutputFile[] {
+  const mainOutputPaths = new Set(mainOutputFiles.map(f => f.path));
+
   return [
-    ...htmlOutputFiles,
-    ...uniqueBy(subBuildResult.outputFiles, f => f.path).sort(createSortBy(f => f.path)),
+    ...mainOutputFiles,
+    ...uniqueBy(subBuildResult.outputFiles, f => f.path)
+      .filter(f => !mainOutputPaths.has(f.path))
+      .sort(createSortBy(f => f.path)),
   ];
 }
 
@@ -58,7 +62,9 @@ export function augmentMetafile(
 
     const output = Object.values(metafile.outputs).find(output => namespacedPath in output.inputs);
     if (output) {
-      // This isn't set by esbuild because we're using the "copy" loader
+      // esbuild < 0.24.1 doesn't set this because we're using the "copy" loader. Delete first so key
+      // order is consistent across versions
+      delete output.entryPoint;
       output.entryPoint = namespacedPath;
       output.imports = input.imports.filter(i => i.external);
     } else {
@@ -69,11 +75,14 @@ export function augmentMetafile(
   const inputs = sortByKey(subBuildResult.inputs);
   Object.assign(metafile.inputs, inputs);
 
-  const outputs = sortByKey(subBuildResult.outputs);
-  Object.values(outputs).forEach(output => {
+  Object.entries(sortByKey(subBuildResult.outputs)).forEach(([path, output]) => {
+    if (path in metafile.outputs) {
+      return;
+    }
+
     delete output.entryPoint;
+    metafile.outputs[path] = output;
   });
-  Object.assign(metafile.outputs, outputs);
 
   return metafile;
 }

@@ -1,6 +1,6 @@
 import { suite } from "node:test";
 
-import { testBuildError } from "./helpers/test-build.js";
+import { testBuildError } from "./helpers/test-build.ts";
 
 suite("validation", () => {
   testBuildError("no outDir", /\[plugin: html-entry\] Must provide outdir/, {

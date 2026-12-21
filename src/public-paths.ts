@@ -1,8 +1,9 @@
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, extname, resolve } from "node:path";
 
 import { build, type BuildOptions } from "esbuild";
 
-import { getWorkingDirAbs } from "./working-dir.js";
+import { getRelativePosixPath } from "./posix-path.ts";
+import { getWorkingDirAbs } from "./working-dir.ts";
 
 type PublicPathContext =
   | {
@@ -22,6 +23,7 @@ type PublicPathContext =
  */
 export async function getPublicPathContext(
   htmlPathAbs: string,
+  htmlEntryPointPathsAbs: ReadonlySet<string>,
   buildOptions: BuildOptions
 ): Promise<PublicPathContext> {
   const { publicPath, outdir } = buildOptions;
@@ -43,7 +45,9 @@ export async function getPublicPathContext(
   const { metafile } = await build({
     absWorkingDir: workingDirAbs,
     entryPoints,
-    loader: { [extname(htmlPathAbs)]: "copy" },
+    loader: Object.fromEntries(
+      Array.from(htmlEntryPointPathsAbs, pathAbs => [extname(pathAbs), "copy"] as const)
+    ),
     bundle: false,
     write: false,
     metafile: true,
@@ -52,7 +56,7 @@ export async function getPublicPathContext(
     entryNames,
   });
 
-  const htmlPathRel = relative(workingDirAbs, htmlPathAbs);
+  const htmlPathRel = getRelativePosixPath(workingDirAbs, htmlPathAbs);
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- reliable esbuild behaviour
   const outputPathRel = Object.entries(metafile.outputs).find(
     ([, output]) => output.inputs[htmlPathRel]
@@ -64,10 +68,19 @@ export async function getPublicPathContext(
   };
 }
 
+/** Joins the same way as esbuild, which may be a URL so can't use `path.join` */
+function joinWithPublicPath(publicPath: string, pathRel: string) {
+  const separator = publicPath.endsWith("/") ? "" : "/";
+  return `${publicPath}${separator}${pathRel}`;
+}
+
 export function getPublicPath(context: PublicPathContext, outputPathAbs: string): string {
   if (context.type === "absolute") {
-    return join(context.publicPath, relative(context.outDirAbs, outputPathAbs));
+    return joinWithPublicPath(
+      context.publicPath,
+      getRelativePosixPath(context.outDirAbs, outputPathAbs)
+    );
   }
 
-  return relative(context.htmlOutputDirAbs, outputPathAbs);
+  return getRelativePosixPath(context.htmlOutputDirAbs, outputPathAbs);
 }

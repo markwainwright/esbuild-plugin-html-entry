@@ -1,6 +1,6 @@
 import { suite } from "node:test";
 
-import { testBuild } from "./helpers/test-build.js";
+import { testBuild } from "./helpers/test-build.ts";
 
 suite("minify", () => {
   suite("enabled", () => {
