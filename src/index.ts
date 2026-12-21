@@ -33,12 +33,14 @@ export interface EsbuildPluginHtmlEntryOptions {
 function createBuildState(): {
   readonly htmlEntryPointPaths: Set<string>;
   readonly subBuildInput: SubBuildInput;
+  readonly deferredHtmlEntryPointsLoaded: Deferred<void>;
   readonly deferredSubBuildResult: Deferred<SubBuildResult>;
   readonly htmlEntryPointMetadata: HtmlEntryPointMetadata;
 } {
   return {
     htmlEntryPointPaths: new Set(),
     subBuildInput: { esm: new Set(), iife: new Set(), any: new Set() },
+    deferredHtmlEntryPointsLoaded: createDeferred(),
     deferredSubBuildResult: createDeferred(),
     htmlEntryPointMetadata: new Map(),
   };
@@ -137,6 +139,7 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
         const {
           htmlEntryPointPaths,
           subBuildInput,
+          deferredHtmlEntryPointsLoaded,
           deferredSubBuildResult,
           htmlEntryPointMetadata,
         } = buildState;
@@ -193,15 +196,20 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
 
         if (htmlEntryPointMetadata.size === htmlEntryPointPaths.size) {
           // This is the last HTML entry point, so trigger the sub-build
+          deferredHtmlEntryPointsLoaded.resolve();
           const subresourceNames = pluginOptions.subresourceNames ?? buildOptions.assetNames;
           deferredSubBuildResult.resolve(
             runSubBuild(buildFn, buildOptions, subresourceNames, subBuildInput)
           );
         }
 
-        // Wait for the sub-build triggered by the last HTML entry point to complete
+        // Wait for the last HTML entry point to load, then for the sub-build it triggers
         const [subBuildResult, publicPathContext] = await Promise.all([
-          timeout(5000, "Timed out waiting for all HTML entry points", deferredSubBuildResult),
+          timeout(
+            5000,
+            "Timed out waiting for all HTML entry points",
+            deferredHtmlEntryPointsLoaded
+          ).then(() => deferredSubBuildResult),
           getPublicPathContext(htmlPathAbs, htmlEntryPointPaths, buildOptions),
         ]);
 
