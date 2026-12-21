@@ -1,5 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, relative, resolve } from "node:path";
+import { relative, resolve } from "node:path";
 
 import type { BuildOptions, Metafile, OutputFile, build } from "esbuild";
 
@@ -82,6 +81,7 @@ async function runBuild(buildFn: BuildFn, buildOptions: BuildOptions & { entryPo
     // Build without writing so we can, without re-reading from disk:
     // 1. Check for output file collisions (in `runSubBuild`)
     // 2. Generate integrity hashes (in integrity.ts -> `getIntegrity`)
+    // 3. Write only if the whole build succeeds (in index.ts -> `onEnd`)
     write: false,
     platform: "browser",
   });
@@ -135,21 +135,6 @@ export async function runSubBuild(
 
   const workingDirAbs = getWorkingDirAbs(buildOptions);
   const outputFiles = [...esmBuildResult.outputFiles, ...iifeBuildResult.outputFiles];
-
-  if (buildOptions.write !== false) {
-    // Since we ran the build without writing (see comment in `build`), we need to manually write
-    // the files to disk now
-    const outputDirsAbs = Array.from(
-      new Set(outputFiles.map(outputFile => resolve(workingDirAbs, dirname(outputFile.path))))
-    );
-
-    await Promise.all(outputDirsAbs.map(outputDirAbs => mkdir(outputDirAbs, { recursive: true })));
-    await Promise.all(
-      outputFiles.map(outputFile =>
-        writeFile(resolve(workingDirAbs, outputFile.path), outputFile.contents)
-      )
-    );
-  }
 
   const anyBuildResult = buildAnyWithEsm ? esmBuildResult : iifeBuildResult;
 

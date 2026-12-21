@@ -6,8 +6,13 @@ import { suite, test, type TestContext } from "node:test";
 import * as esbuild from "esbuild";
 
 import { esbuildPluginHtmlEntry } from "../src/index.ts";
+import { testBuildError } from "./helpers/test-build.ts";
 
 suite("build failure", () => {
+  testBuildError("build", /Could not resolve "test\/input\/scripts\/missing\.js"/, {
+    entryPoints: ["test/input/pages/simple.html", "test/input/scripts/missing.js"],
+  });
+
   test("rebuild", async (testContext: TestContext) => {
     const dir = await mkdtemp(join(tmpdir(), "esbuild-plugin-html-entry-"));
     testContext.after(() => rm(dir, { recursive: true, force: true }));

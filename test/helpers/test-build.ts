@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { cwd } from "node:process";
 import { mock, test, type TestContext } from "node:test";
@@ -45,6 +45,9 @@ export function testBuildError(
 
     testContext.assert.strictEqual(error instanceof Error, true);
     testContext.assert.match((error as Error).message, errorMessageRegexp);
+
+    const actualOutputDir = resolve("test/output/actual", getTestNameDir(testContext.fullName));
+    testContext.assert.deepStrictEqual(await readdir(actualOutputDir), []);
   });
 }
 

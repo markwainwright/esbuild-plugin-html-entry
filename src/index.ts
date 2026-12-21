@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 
 import type { BuildOptions, Message, Metafile, Plugin } from "esbuild";
@@ -252,11 +252,26 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
       build.onEnd(async result => {
         const { deferredSubBuildResult, htmlEntryPointMetadata } = buildState;
 
-        if (htmlEntryPointMetadata.size === 0) {
+        if (result.errors.length > 0 || htmlEntryPointMetadata.size === 0) {
           return;
         }
 
         const subBuildResult = await deferredSubBuildResult;
+
+        if (buildOptions.write !== false) {
+          const outputDirsAbs = Array.from(
+            new Set(subBuildResult.outputFiles.map(outputFile => dirname(outputFile.path)))
+          );
+
+          await Promise.all(
+            outputDirsAbs.map(outputDirAbs => mkdir(outputDirAbs, { recursive: true }))
+          );
+          await Promise.all(
+            subBuildResult.outputFiles.map(outputFile =>
+              writeFile(outputFile.path, outputFile.contents)
+            )
+          );
+        }
 
         result.outputFiles = result.outputFiles
           ? augmentOutputFiles(result.outputFiles, subBuildResult)

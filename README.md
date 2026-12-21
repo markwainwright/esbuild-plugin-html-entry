@@ -69,6 +69,12 @@ there are a couple of requirements to be aware of:
    1. [`write`](https://esbuild.github.io/api/#write) cannot be set to `false`
    1. `servedir` must be set equal to [`outdir`]
 
+## Other plugins
+
+The JS and CSS files referenced by HTML entry points are written in this plugin's `onEnd` callback,
+after esbuild has written its own output files. If another plugin reads output files from disk in
+its `onEnd` callback, list it after this plugin in `plugins`.
+
 ## Known issues/limitations
 
 1. Does not support an equivalent of esbuild [`outExtension`] option for HTML files.
