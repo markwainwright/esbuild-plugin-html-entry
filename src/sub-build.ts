@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 
 import type { BuildOptions, Metafile, OutputFile, build } from "esbuild";
@@ -34,6 +35,32 @@ const EMPTY_BUILD_RESULT = {
 
 function isEqual(a: Uint8Array, b: Uint8Array) {
   return a.byteLength === b.byteLength && a.every((value, index) => b[index] === value);
+}
+
+/**
+ * Returns the path of a sub-build output file that has the same path as a main build output file
+ * but different contents. Main build contents are read from disk if `mainOutputFiles` is undefined
+ */
+export async function findOutputFileCollision(
+  mainOutputPathsAbs: ReadonlySet<string>,
+  mainOutputFiles: OutputFile[] | undefined,
+  subBuildOutputFiles: OutputFile[]
+): Promise<string | undefined> {
+  for (const outputFile of subBuildOutputFiles) {
+    if (!mainOutputPathsAbs.has(outputFile.path)) {
+      continue;
+    }
+
+    const mainContents =
+      mainOutputFiles?.find(mainOutputFile => mainOutputFile.path === outputFile.path)?.contents ??
+      (await readFile(outputFile.path));
+
+    if (!isEqual(mainContents, outputFile.contents)) {
+      return outputFile.path;
+    }
+  }
+
+  return undefined;
 }
 
 function getOutputPaths(

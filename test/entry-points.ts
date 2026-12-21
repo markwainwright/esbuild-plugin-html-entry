@@ -29,6 +29,20 @@ suite("entryPoints", () => {
     { integrity: undefined }
   );
 
+  testBuild("collision, identical", {
+    entryPoints: ["test/input/pages/simple.html", "test/input/scripts/with-none.js"],
+    platform: "browser",
+  });
+
+  testBuildError(
+    "collision",
+    /Two output files share the same path but have different contents: test\/output\/actual\/entrypoints\/collision\/with-none\.js/,
+    {
+      entryPoints: ["test/input/pages/simple.html", "test/input/scripts/with-none.js"],
+      write: false,
+    }
+  );
+
   testBuildError(
     "missing",
     /Build failed with 1 error:[\s\S]*Could not resolve "test\/input\/pages\/missing\.html"/,

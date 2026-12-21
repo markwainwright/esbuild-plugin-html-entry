@@ -10,7 +10,13 @@ import { getIntegrity } from "./integrity.ts";
 import { NAMESPACE } from "./namespace.ts";
 import { getPublicPath, getPublicPathContext } from "./public-paths.ts";
 import { augmentMetafile, augmentOutputFiles, type HtmlEntryPointMetadata } from "./results.ts";
-import { runSubBuild, type BuildFn, type SubBuildInput, type SubBuildResult } from "./sub-build.ts";
+import {
+  findOutputFileCollision,
+  runSubBuild,
+  type BuildFn,
+  type SubBuildInput,
+  type SubBuildResult,
+} from "./sub-build.ts";
 import { timeout } from "./timeout.ts";
 import { getWorkingDirAbs } from "./working-dir.ts";
 
@@ -104,10 +110,21 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
       }
       const workingDirAbs = getWorkingDirAbs(buildOptions);
       const buildFn = pluginOptions.__buildFn ?? build.esbuild.build;
+      const requestedMetafile = buildOptions.metafile;
+      const isMetafileRequested = requestedMetafile === true;
+      // onEnd needs the main build's output paths
+      buildOptions.metafile = true;
 
       let buildState = createBuildState();
 
       build.onStart(() => {
+        // esbuild has read the options by now, so restore the caller's options object
+        if (requestedMetafile === undefined) {
+          delete buildOptions.metafile;
+        } else {
+          buildOptions.metafile = requestedMetafile;
+        }
+
         buildState = createBuildState();
       });
 
@@ -251,12 +268,38 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
 
       build.onEnd(async result => {
         const { deferredSubBuildResult, htmlEntryPointMetadata } = buildState;
+        const mainMetafile = result.metafile;
 
-        if (result.errors.length > 0 || htmlEntryPointMetadata.size === 0) {
+        if (!isMetafileRequested) {
+          delete result.metafile;
+        }
+
+        if (
+          result.errors.length > 0 ||
+          htmlEntryPointMetadata.size === 0 ||
+          mainMetafile === undefined
+        ) {
           return;
         }
 
         const subBuildResult = await deferredSubBuildResult;
+
+        const collidingPathAbs = await findOutputFileCollision(
+          new Set(Object.keys(mainMetafile.outputs).map(path => resolve(workingDirAbs, path))),
+          result.outputFiles,
+          subBuildResult.outputFiles
+        );
+
+        if (collidingPathAbs !== undefined) {
+          const pathRel = relative(workingDirAbs, collidingPathAbs);
+          return {
+            errors: [
+              {
+                text: `Two output files share the same path but have different contents: ${pathRel}`,
+              },
+            ],
+          };
+        }
 
         if (buildOptions.write !== false) {
           const outputDirsAbs = Array.from(
@@ -277,9 +320,9 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
           ? augmentOutputFiles(result.outputFiles, subBuildResult)
           : undefined;
 
-        result.metafile = result.metafile
-          ? augmentMetafile(result.metafile, htmlEntryPointMetadata, subBuildResult)
-          : undefined;
+        if (isMetafileRequested) {
+          result.metafile = augmentMetafile(mainMetafile, htmlEntryPointMetadata, subBuildResult);
+        }
       });
     },
   };

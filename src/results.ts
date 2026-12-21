@@ -28,12 +28,16 @@ function uniqueBy<T>(values: T[], callback: (value: T) => unknown): T[] {
 }
 
 export function augmentOutputFiles(
-  htmlOutputFiles: OutputFile[],
+  mainOutputFiles: OutputFile[],
   subBuildResult: SubBuildResult
 ): OutputFile[] {
+  const mainOutputPaths = new Set(mainOutputFiles.map(f => f.path));
+
   return [
-    ...htmlOutputFiles,
-    ...uniqueBy(subBuildResult.outputFiles, f => f.path).sort(createSortBy(f => f.path)),
+    ...mainOutputFiles,
+    ...uniqueBy(subBuildResult.outputFiles, f => f.path)
+      .filter(f => !mainOutputPaths.has(f.path))
+      .sort(createSortBy(f => f.path)),
   ];
 }
 
@@ -71,11 +75,14 @@ export function augmentMetafile(
   const inputs = sortByKey(subBuildResult.inputs);
   Object.assign(metafile.inputs, inputs);
 
-  const outputs = sortByKey(subBuildResult.outputs);
-  Object.values(outputs).forEach(output => {
+  Object.entries(sortByKey(subBuildResult.outputs)).forEach(([path, output]) => {
+    if (path in metafile.outputs) {
+      return;
+    }
+
     delete output.entryPoint;
+    metafile.outputs[path] = output;
   });
-  Object.assign(metafile.outputs, outputs);
 
   return metafile;
 }
