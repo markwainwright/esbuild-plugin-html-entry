@@ -28,7 +28,7 @@ export interface EsbuildPluginHtmlEntryOptions {
 
 /**
  * Creates state object for the lifecycle of a single build (multiple HTML files). A new object
- * should be created at the end of the onEnd callback
+ * should be created at the start of each build
  */
 function createBuildState(): {
   readonly htmlEntryPointPaths: Set<string>;
@@ -104,6 +104,10 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
       const buildFn = pluginOptions.__buildFn ?? build.esbuild.build;
 
       let buildState = createBuildState();
+
+      build.onStart(() => {
+        buildState = createBuildState();
+      });
 
       build.onResolve({ filter: FILTER }, async ({ path, ...args }) => {
         if (args.kind !== "entry-point" || args.namespace === NAMESPACE) {
@@ -248,8 +252,6 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
         result.metafile = result.metafile
           ? augmentMetafile(result.metafile, htmlEntryPointMetadata, subBuildResult)
           : undefined;
-
-        buildState = createBuildState();
       });
     },
   };
