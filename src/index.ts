@@ -116,6 +116,11 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
 
         const resolveResult = await build.resolve(path, { ...args, namespace: NAMESPACE });
 
+        if (resolveResult.errors.length > 0 || resolveResult.external) {
+          // esbuild reports its own error for entry points that can't be loaded
+          return;
+        }
+
         buildState.htmlEntryPointPaths.add(resolveResult.path);
 
         return {

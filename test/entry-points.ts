@@ -1,6 +1,6 @@
 import { suite } from "node:test";
 
-import { testBuild } from "./helpers/test-build.ts";
+import { testBuild, testBuildError } from "./helpers/test-build.ts";
 
 suite("entryPoints", () => {
   testBuild(
@@ -27,5 +27,15 @@ suite("entryPoints", () => {
       entryNames: "entries/[dir]/[name]",
     },
     { integrity: undefined }
+  );
+
+  testBuildError(
+    "missing",
+    /Build failed with 1 error:[\s\S]*Could not resolve "test\/input\/pages\/missing\.html"/,
+    {
+      entryPoints: ["test/input/pages/simple.html", "test/input/pages/missing.html"],
+      platform: "browser",
+      publicPath: "/",
+    }
   );
 });
