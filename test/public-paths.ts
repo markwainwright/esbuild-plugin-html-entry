@@ -111,5 +111,10 @@ suite("public paths", () => {
       },
       { subresourceNames: "subresources/[dir]/[name]-[hash]" }
     );
+
+    testBuild("URL", {
+      entryPoints: ["test/input/pages/simple.html"],
+      publicPath: "https://example.com/assets",
+    });
   });
 });

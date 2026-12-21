@@ -1,4 +1,4 @@
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, extname, resolve } from "node:path";
 
 import { build, type BuildOptions } from "esbuild";
 
@@ -68,10 +68,19 @@ export async function getPublicPathContext(
   };
 }
 
+/** Joins the same way as esbuild, which may be a URL so can't use `path.join` */
+function joinWithPublicPath(publicPath: string, pathRel: string) {
+  const separator = publicPath.endsWith("/") ? "" : "/";
+  return `${publicPath}${separator}${pathRel}`;
+}
+
 export function getPublicPath(context: PublicPathContext, outputPathAbs: string): string {
   if (context.type === "absolute") {
-    return join(context.publicPath, relative(context.outDirAbs, outputPathAbs));
+    return joinWithPublicPath(
+      context.publicPath,
+      getRelativePosixPath(context.outDirAbs, outputPathAbs)
+    );
   }
 
-  return relative(context.htmlOutputDirAbs, outputPathAbs);
+  return getRelativePosixPath(context.htmlOutputDirAbs, outputPathAbs);
 }
