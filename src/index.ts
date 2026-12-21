@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 
 import type { BuildOptions, Message, Metafile, Plugin } from "esbuild";
@@ -70,6 +70,10 @@ async function read(pathAbs: string): Promise<[string, number]> {
   return [buffer.toString("utf-8"), buffer.byteLength];
 }
 
+async function deleteFiles(pathsAbs: Iterable<string>) {
+  await Promise.all(Array.from(pathsAbs, pathAbs => rm(pathAbs, { force: true })));
+}
+
 async function buildOutputHtml(
   buildOptions: BuildOptions,
   pluginOptions: EsbuildPluginHtmlEntryOptions,
@@ -110,6 +114,10 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
       }
       const workingDirAbs = getWorkingDirAbs(buildOptions);
       const buildFn = pluginOptions.__buildFn ?? build.esbuild.build;
+      const [esbuildMajor = 0, esbuildMinor = 0] = build.esbuild.version.split(".").map(Number);
+      // esbuild >= 0.25.0 deletes all of its output files when a rebuild fails
+      const isOutputDeletedOnFailure = esbuildMajor > 0 || esbuildMinor >= 25;
+      let writtenOutputPathsAbs = new Set<string>();
       const requestedMetafile = buildOptions.metafile;
       const isMetafileRequested = requestedMetafile === true;
       // onEnd needs the main build's output paths
@@ -274,18 +282,26 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
           delete result.metafile;
         }
 
-        if (
-          result.errors.length > 0 ||
-          htmlEntryPointMetadata.size === 0 ||
-          mainMetafile === undefined
-        ) {
+        if (result.errors.length > 0) {
+          if (isOutputDeletedOnFailure) {
+            await deleteFiles(writtenOutputPathsAbs);
+            writtenOutputPathsAbs = new Set();
+          }
+
+          return;
+        }
+
+        if (htmlEntryPointMetadata.size === 0 || mainMetafile === undefined) {
           return;
         }
 
         const subBuildResult = await deferredSubBuildResult;
+        const mainOutputPathsAbs = new Set(
+          Object.keys(mainMetafile.outputs).map(path => resolve(workingDirAbs, path))
+        );
 
         const collidingPathAbs = await findOutputFileCollision(
-          new Set(Object.keys(mainMetafile.outputs).map(path => resolve(workingDirAbs, path))),
+          mainOutputPathsAbs,
           result.outputFiles,
           subBuildResult.outputFiles
         );
@@ -302,6 +318,9 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
         }
 
         if (buildOptions.write !== false) {
+          const outputPathsAbs = new Set(
+            subBuildResult.outputFiles.map(outputFile => outputFile.path)
+          );
           const outputDirsAbs = Array.from(
             new Set(subBuildResult.outputFiles.map(outputFile => dirname(outputFile.path)))
           );
@@ -314,6 +333,13 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
               writeFile(outputFile.path, outputFile.contents)
             )
           );
+          await deleteFiles(
+            Array.from(writtenOutputPathsAbs).filter(
+              pathAbs => !outputPathsAbs.has(pathAbs) && !mainOutputPathsAbs.has(pathAbs)
+            )
+          );
+
+          writtenOutputPathsAbs = outputPathsAbs;
         }
 
         result.outputFiles = result.outputFiles
