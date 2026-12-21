@@ -15,7 +15,7 @@ import { timeout } from "./timeout.ts";
 import { getWorkingDirAbs } from "./working-dir.ts";
 
 const KIND = "import-statement";
-const FILTER = /\.html?$/;
+const FILTER = /\.html?$/i;
 
 export interface EsbuildPluginHtmlEntryOptions {
   readonly subresourceNames?: string;
