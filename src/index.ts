@@ -114,6 +114,16 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
       }
       const workingDirAbs = getWorkingDirAbs(buildOptions);
       const buildFn = pluginOptions.__buildFn ?? build.esbuild.build;
+      const hasAbsoluteMetafilePaths =
+        // `in` check is for esbuild < 0.25.7 types, which lack `absPaths`
+        "absPaths" in buildOptions &&
+        Array.isArray(buildOptions.absPaths) &&
+        buildOptions.absPaths.includes("metafile");
+
+      function getMetafilePath(pathAbs: string) {
+        return hasAbsoluteMetafilePaths ? pathAbs : relative(workingDirAbs, pathAbs);
+      }
+
       const [esbuildMajor = 0, esbuildMinor = 0] = build.esbuild.version.split(".").map(Number);
       // esbuild >= 0.25.0 deletes all of its output files when a rebuild fails
       const isOutputDeletedOnFailure = esbuildMajor > 0 || esbuildMinor >= 25;
@@ -152,9 +162,8 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
 
         return {
           ...resolveResult,
-          // If we return an absolute path then that will be visible in the metafile, so we return
-          // a relative path and convert it back to absolute in onLoad
-          path: relative(workingDirAbs, resolveResult.path),
+          // This path is visible in the metafile, so match the format of esbuild's own paths
+          path: getMetafilePath(resolveResult.path),
           namespace: NAMESPACE,
         };
       });
@@ -169,8 +178,8 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
           htmlEntryPointMetadata,
         } = buildState;
 
-        const htmlPathRel = args.path;
-        const htmlPathAbs = resolve(workingDirAbs, htmlPathRel);
+        const htmlPath = args.path;
+        const htmlPathAbs = resolve(workingDirAbs, htmlPath);
         const htmlDirAbs = dirname(htmlPathAbs);
         const [htmlContentString, htmlContentBytes] = await read(htmlPathAbs);
 
@@ -199,17 +208,18 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
                 element,
                 href,
                 hrefPathRel: relative(workingDirAbs, resolveResult.path),
+                hrefMetafilePath: getMetafilePath(resolveResult.path),
                 isExternal: resolveResult.external,
               };
             })
           )
         ).filter(subresource => subresource !== null);
 
-        resolvedElements.forEach(({ element, href, hrefPathRel, isExternal }) => {
+        resolvedElements.forEach(({ element, href, hrefPathRel, hrefMetafilePath, isExternal }) => {
           imports.push(
             isExternal
               ? { path: href, kind: KIND, external: true }
-              : { path: hrefPathRel, kind: KIND, original: href }
+              : { path: hrefMetafilePath, kind: KIND, original: href }
           );
 
           if (!isExternal) {
@@ -217,7 +227,7 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
           }
         });
 
-        htmlEntryPointMetadata.set(htmlPathRel, { imports, inputBytes: htmlContentBytes });
+        htmlEntryPointMetadata.set(htmlPath, { imports, inputBytes: htmlContentBytes });
 
         if (htmlEntryPointMetadata.size === htmlEntryPointPaths.size) {
           // This is the last HTML entry point, so trigger the sub-build

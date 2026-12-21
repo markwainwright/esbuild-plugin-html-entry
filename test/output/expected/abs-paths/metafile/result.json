@@ -1,0 +1,64 @@
+{
+  "errors": [],
+  "warnings": [],
+  "metafile": {
+    "inputs": {
+      "html-entry:<working-dir>/test/input/pages/simple.html": {
+        "bytes": 217,
+        "imports": [
+          {
+            "path": "<working-dir>/test/input/stylesheets/from-html-without-asset.css",
+            "kind": "import-statement",
+            "original": "../stylesheets/from-html-without-asset.css"
+          },
+          {
+            "path": "<working-dir>/test/input/scripts/with-none.js",
+            "kind": "import-statement",
+            "original": "../scripts/with-none.js"
+          }
+        ]
+      },
+      "<working-dir>/test/input/scripts/with-none.js": {
+        "bytes": 37,
+        "imports": [],
+        "format": "esm"
+      },
+      "<working-dir>/test/input/stylesheets/from-html-without-asset.css": {
+        "bytes": 35,
+        "imports": []
+      }
+    },
+    "outputs": {
+      "<working-dir>/test/output/actual/abs-paths/metafile/simple.html": {
+        "imports": [],
+        "exports": [],
+        "inputs": {
+          "html-entry:<working-dir>/test/input/pages/simple.html": {
+            "bytesInOutput": 189
+          }
+        },
+        "bytes": 189,
+        "entryPoint": "html-entry:<working-dir>/test/input/pages/simple.html"
+      },
+      "<working-dir>/test/output/actual/abs-paths/metafile/from-html-without-asset.css": {
+        "imports": [],
+        "inputs": {
+          "<working-dir>/test/input/stylesheets/from-html-without-asset.css": {
+            "bytesInOutput": 35
+          }
+        },
+        "bytes": 92
+      },
+      "<working-dir>/test/output/actual/abs-paths/metafile/with-none.js": {
+        "imports": [],
+        "exports": [],
+        "inputs": {
+          "<working-dir>/test/input/scripts/with-none.js": {
+            "bytesInOutput": 39
+          }
+        },
+        "bytes": 105
+      }
+    }
+  }
+}

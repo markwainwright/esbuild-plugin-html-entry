@@ -73,7 +73,12 @@ function getOutputPaths(
 
   return new Map(
     entryPointsArray.map(entryPoint => {
-      const outputEntry = outputEntries.find(([, output]) => output.entryPoint === entryPoint);
+      const entryPointAbs = resolve(workingDirAbs, entryPoint);
+      const outputEntry = outputEntries.find(
+        ([, output]) =>
+          output.entryPoint !== undefined &&
+          resolve(workingDirAbs, output.entryPoint) === entryPointAbs
+      );
 
       if (!outputEntry) {
         throw new Error(`metafile output with entryPoint="${entryPoint}" is missing`);

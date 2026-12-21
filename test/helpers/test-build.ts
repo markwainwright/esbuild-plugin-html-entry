@@ -76,16 +76,22 @@ async function build(
   });
 }
 
-/** Remove all absolute paths from result so it can be diffed across systems */
+/** Serialize result without absolute paths so it can be diffed across systems */
 function sanitizeResult(workingDirAbs: string, result: BuildResult) {
-  return {
-    ...result,
-    outputFiles: result.outputFiles?.map(({ path, hash, text }) => ({
-      path: relative(workingDirAbs, path),
-      hash,
-      text,
-    })),
-  };
+  const json = JSON.stringify(
+    {
+      ...result,
+      outputFiles: result.outputFiles?.map(({ path, hash, text }) => ({
+        path: relative(workingDirAbs, path),
+        hash,
+        text,
+      })),
+    },
+    null,
+    2
+  );
+
+  return json.replaceAll(workingDirAbs, "<working-dir>");
 }
 
 async function buildAndAssert(
@@ -107,10 +113,7 @@ async function buildAndAssert(
   const workingDirAbs = buildOptions.absWorkingDir ?? cwd();
 
   await mkdir(actualOutputDir, { recursive: true });
-  await writeFile(
-    resolve(actualOutputDir, "result.json"),
-    JSON.stringify(sanitizeResult(workingDirAbs, result), null, 2)
-  );
+  await writeFile(resolve(actualOutputDir, "result.json"), sanitizeResult(workingDirAbs, result));
 
   const { diffSet } = await compare(expectedOutputDir, actualOutputDir, { compareContent: true });
 

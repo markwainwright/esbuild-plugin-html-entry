@@ -3,7 +3,7 @@ import type { Metafile, OutputFile } from "esbuild";
 import { NAMESPACE } from "./namespace.ts";
 import type { SubBuildResult } from "./sub-build.ts";
 
-/** Map of relative HTML entry point path to result metadata */
+/** Map of HTML entry point metafile path to result metadata */
 export type HtmlEntryPointMetadata = Map<
   string,
   {
