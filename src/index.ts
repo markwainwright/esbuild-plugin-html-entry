@@ -151,13 +151,11 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
               const href = getHref($, element);
               const resolveResult = await build.resolve(href, resolveOptions);
 
-              if (errors.length) {
+              warnings.push(...resolveResult.warnings);
+
+              if (resolveResult.errors.length > 0) {
                 errors.push(...resolveResult.errors);
                 return null;
-              }
-
-              if (warnings.length) {
-                warnings.push(...resolveResult.warnings);
               }
 
               return {

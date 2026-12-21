@@ -12,9 +12,11 @@ suite("elements", () => {
     testBuild("data", { entryPoints: ["test/input/pages/elements-href-data.html"] }, {}, 0);
     testBuild("URL", { entryPoints: ["test/input/pages/elements-href-url.html"] }, {}, 0);
 
-    testBuildError("invalid", /Build failed with 2 errors:/, {
-      entryPoints: ["test/input/pages/elements-href-invalid.html"],
-    });
+    testBuildError(
+      "invalid",
+      /Build failed with 2 errors:[\s\S]*Could not resolve "\.\.\/scripts\/whoops\.js"/,
+      { entryPoints: ["test/input/pages/elements-href-invalid.html"] }
+    );
   });
 
   suite("link", () => {
