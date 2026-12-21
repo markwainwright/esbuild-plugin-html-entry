@@ -6,6 +6,9 @@ import { testBuild } from "./helpers/test-build.ts";
 
 suite("extensions", () => {
   testBuild("htm", { entryPoints: ["test/input/pages/simple.htm"] });
+  testBuild("mixed", {
+    entryPoints: ["test/input/pages/simple.html", "test/input/pages/simple.htm"],
+  });
 
   const [, minor = 0, patch = 0] = esbuild.version.split(".").map(Number);
 

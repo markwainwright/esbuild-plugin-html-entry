@@ -193,7 +193,7 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
         // Wait for the sub-build triggered by the last HTML entry point to complete
         const [subBuildResult, publicPathContext] = await Promise.all([
           timeout(5000, "Timed out waiting for all HTML entry points", deferredSubBuildResult),
-          getPublicPathContext(htmlPathAbs, buildOptions),
+          getPublicPathContext(htmlPathAbs, htmlEntryPointPaths, buildOptions),
         ]);
 
         resolvedElements.forEach(({ element, hrefPathRel, isExternal }) => {

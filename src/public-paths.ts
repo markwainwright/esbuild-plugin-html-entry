@@ -22,6 +22,7 @@ type PublicPathContext =
  */
 export async function getPublicPathContext(
   htmlPathAbs: string,
+  htmlEntryPointPathsAbs: ReadonlySet<string>,
   buildOptions: BuildOptions
 ): Promise<PublicPathContext> {
   const { publicPath, outdir } = buildOptions;
@@ -43,7 +44,9 @@ export async function getPublicPathContext(
   const { metafile } = await build({
     absWorkingDir: workingDirAbs,
     entryPoints,
-    loader: { [extname(htmlPathAbs)]: "copy" },
+    loader: Object.fromEntries(
+      Array.from(htmlEntryPointPathsAbs, pathAbs => [extname(pathAbs), "copy"] as const)
+    ),
     bundle: false,
     write: false,
     metafile: true,
