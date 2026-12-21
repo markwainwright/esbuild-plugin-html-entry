@@ -2,6 +2,7 @@ import { dirname, extname, join, relative, resolve } from "node:path";
 
 import { build, type BuildOptions } from "esbuild";
 
+import { getRelativePosixPath } from "./posix-path.ts";
 import { getWorkingDirAbs } from "./working-dir.ts";
 
 type PublicPathContext =
@@ -55,7 +56,7 @@ export async function getPublicPathContext(
     entryNames,
   });
 
-  const htmlPathRel = relative(workingDirAbs, htmlPathAbs);
+  const htmlPathRel = getRelativePosixPath(workingDirAbs, htmlPathAbs);
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- reliable esbuild behaviour
   const outputPathRel = Object.entries(metafile.outputs).find(
     ([, output]) => output.inputs[htmlPathRel]

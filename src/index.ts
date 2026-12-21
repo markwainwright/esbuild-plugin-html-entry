@@ -8,6 +8,7 @@ import { createDeferred, type Deferred } from "./deferred.ts";
 import { findElements, getHref, getHtml, insertLinkElement, setAttributes } from "./dom.ts";
 import { getIntegrity } from "./integrity.ts";
 import { NAMESPACE } from "./namespace.ts";
+import { getRelativePosixPath } from "./posix-path.ts";
 import { getPublicPath, getPublicPathContext } from "./public-paths.ts";
 import { augmentMetafile, augmentOutputFiles, type HtmlEntryPointMetadata } from "./results.ts";
 import {
@@ -121,7 +122,7 @@ export function esbuildPluginHtmlEntry(pluginOptions: EsbuildPluginHtmlEntryOpti
         buildOptions.absPaths.includes("metafile");
 
       function getMetafilePath(pathAbs: string) {
-        return hasAbsoluteMetafilePaths ? pathAbs : relative(workingDirAbs, pathAbs);
+        return hasAbsoluteMetafilePaths ? pathAbs : getRelativePosixPath(workingDirAbs, pathAbs);
       }
 
       const [esbuildMajor = 0, esbuildMinor = 0] = build.esbuild.version.split(".").map(Number);
